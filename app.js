@@ -1,0 +1,266 @@
+const $ = (id) => document.getElementById(id);
+const ALLERGENS = ["Milk", "Egg", "Wheat", "Fish", "Peanut", "Soy", "Sesame"];
+const MEAL_ICONS = { Breakfast: "🌅", Lunch: "☀️", Dinner: "🌙" };
+// The picture follows the main food in the recipe name, then in its ingredients.
+const FOOD_ICONS = [[/fish|salmon/i, "🐟"], [/chicken|turkey/i, "🍗"], [/beef|pork|meatball|cottage pie/i, "🍖"], [/egg|frittata|omelet|custard|huevos/i, "🥚"],
+  [/pancake|hotcake|toast|bread|roti|paratha|dosa|quesadilla|taco|tortilla|sandwich/i, "🥞"], [/noodle|udon|pasta|pastina|gnocchi|mac |fideo/i, "🍝"],
+  [/soup|stew|broth|minestrone|sopa|chili/i, "🍲"], [/banana|plantain/i, "🍌"], [/apple/i, "🍎"], [/pear/i, "🍐"], [/mango|papaya|pawpaw/i, "🥭"], [/peach/i, "🍑"],
+  [/avocado/i, "🥑"], [/carrot/i, "🥕"], [/pumpkin|squash|kabocha/i, "🍲"], [/sweet potato|yam/i, "🍠"], [/potato/i, "🥔"], [/corn|maize|polenta/i, "🌽"],
+  [/spinach|broccoli|zucchini|pea|bean|dal|lentil/i, "🥦"], [/rice|congee|okayu|onigiri|khichdi|pongal|risotto/i, "🍚"], [/yogurt|curd|ricotta|paneer|tofu/i, "🥛"]];
+const foodIcon = (name, ingredients) =>
+  (FOOD_ICONS.find(([re]) => re.test(name)) ?? FOOD_ICONS.find(([re]) => re.test(ingredients)))?.[1] ?? "🥣";
+const GROUP_ICONS = { Milk: "🍼", "Milk & dairy": "🥛", Dairy: "🧀", Supplements: "💊", Grains: "🌾", "Protein & iron": "🥚", Vegetables: "🥕", Fruits: "🍓", "Healthy fats": "🥑" };
+const excluded = new Set();
+
+// Saved choices are optional: storage can be blocked or hold bad data.
+function load(key, fallback) {
+  try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
+}
+function save(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
+}
+
+const favourites = new Set(load("babyplate.favs", []));
+
+function el(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+
+function list(tag, items) {
+  const node = el(tag);
+  items.forEach((i) => node.append(el("li", i)));
+  return node;
+}
+
+function fillSelect(select, allLabel, values) {
+  select.append(new Option(allLabel, ""));
+  values.forEach((v) => select.append(new Option(v, v)));
+}
+
+function renderGuide(age) {
+  const g = MILK_STAGES.find((s) => age >= s.from && age <= s.to);
+  $("guide").replaceChildren(
+    el("h2", g.title),
+    el("p", `🕒 ${g.feeds}`),
+    el("p", `🥣 ${g.amount}`),
+    list("ul", g.tips)
+  );
+}
+
+function renderFoods(stageId) {
+  $("foods").replaceChildren(...FOODS[stageId].map(([group, items]) => {
+    const tile = el("div", "", "food");
+    const icon = el("span", GROUP_ICONS[group], "food-icon");
+    icon.setAttribute("aria-hidden", "true");
+    tile.append(icon, el("dt", group), el("dd", items));
+    return tile;
+  }));
+}
+
+const LAST_STEP = "Cool until just warm, check there are no hard pieces, and stay with your baby while they eat.";
+
+const recipeKey = (r) => `${r[0]}|${r[3]}`;
+const isAllowed = (r) => !r[6].split(",").some((a) => excluded.has(a));
+
+const recipeBody = (ingredients, steps) => [
+  el("h4", "Ingredients"), list("ul", ingredients.split(";")),
+  el("h4", "How to make it"), list("ol", [...steps, LAST_STEP])
+];
+const allergyNote = (allergens) => allergens ? [el("p", `⚠ Contains: ${allergens.replaceAll(",", ", ")}`, "allergy")] : [];
+
+function openRecipe([country, , meal, name, ingredients, steps, allergens]) {
+  const title = el("h2", `${foodIcon(name, ingredients)} ${name}`);
+  title.id = "dialogTitle";
+  $("dialogBody").replaceChildren(el("span", `${MEAL_ICONS[meal]} ${country} · ${meal}`, "tag"), title, ...allergyNote(allergens), ...recipeBody(ingredients, steps));
+  $("recipeDialog").showModal();
+  $("recipeDialog").scrollTop = 0;
+}
+
+// ── Weekly plan ──
+const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+const savedPlans = load("babyplate.plans", {}); // one plan per age group and country
+
+// Fills seven days of one meal. Keeps saved choices that still fit, then uses the least repeated recipes.
+function planMeal(pool, saved) {
+  const byKey = new Map(pool.map((r) => [recipeKey(r), r]));
+  // With enough recipes for a full week, a saved repeat is dropped and filled with something new.
+  const week = DAYS.map((_, d) => pool.length >= 7 && saved.indexOf(saved[d]) !== d ? undefined : byKey.get(saved[d]));
+  const uses = (r) => week.filter((w) => w === r).length;
+  for (let d = 0; d < 7; d++) {
+    if (week[d] || !pool.length) continue;
+    const others = pool.filter((r) => r !== week[d - 1] && r !== week[d + 1]);
+    const choices = others.length ? others : pool;
+    const fewest = Math.min(...choices.map(uses));
+    const best = choices.filter((r) => uses(r) === fewest);
+    week[d] = best[Math.floor(Math.random() * best.length)];
+  }
+  return week;
+}
+
+function renderWeek(stageId, country, fresh = false) {
+  const id = `${stageId}|${country}`;
+  const saved = fresh ? {} : savedPlans[id] ?? {};
+  const plan = MEALS.map((meal) => planMeal(
+    RECIPES.filter((r) => r[1] === stageId && r[2] === meal && (!country || r[0] === country) && isAllowed(r)), saved[meal] ?? []));
+  savedPlans[id] = Object.fromEntries(MEALS.map((meal, m) => [meal, plan[m].map((r) => r && recipeKey(r))]));
+  save("babyplate.plans", savedPlans);
+
+  const today = (new Date().getDay() + 6) % 7; // Monday is 0
+  $("week").replaceChildren(...DAYS.map((day, d) => {
+    const row = el("tr", "", d === today ? "today" : "");
+    const head = el("th", day);
+    head.scope = "row";
+    if (d === today) head.append(el("span", "Today", "today-tag"));
+    row.append(head, ...MEALS.map((meal, m) => {
+      const cell = el("td", "", meal.toLowerCase());
+      const recipe = plan[m][d];
+      if (!recipe) { cell.append(el("span", "No recipe fits", "note")); return cell; }
+      const button = el("button", "", "meal");
+      button.type = "button";
+      const icon = el("span", foodIcon(recipe[3], recipe[4]), "meal-icon");
+      icon.setAttribute("aria-hidden", "true");
+      const text = el("span");
+      text.append(el("small", country ? meal : `${meal} · ${recipe[0]}`, country ? "phone-only" : ""), el("b", recipe[3]));
+      button.append(icon, text);
+      button.onclick = () => openRecipe(recipe);
+      cell.append(button);
+      return cell;
+    }));
+    return row;
+  }));
+}
+
+function recipeCard([country, , meal, name, ingredients, steps, allergens]) {
+  const card = el("article", "", `card recipe ${meal.toLowerCase()}`);
+  const key = `${country}|${name}`;
+
+  const fav = el("button", favourites.has(key) ? "❤" : "♡", "fav");
+  fav.setAttribute("aria-label", `Favourite ${name}`);
+  fav.onclick = () => {
+    favourites.has(key) ? favourites.delete(key) : favourites.add(key);
+    save("babyplate.favs", [...favourites]);
+    render();
+  };
+
+  const details = el("details");
+  details.append(el("summary", "Show recipe"), ...recipeBody(ingredients, steps));
+
+  const art = el("div", foodIcon(name, ingredients), "art");
+  art.setAttribute("aria-hidden", "true");
+
+  card.append(art, fav, el("span", `${MEAL_ICONS[meal]} ${country} · ${meal}`, "tag"), el("h3", name));
+  card.append(...allergyNote(allergens), details);
+  return card;
+}
+
+function render() {
+  const age = Number($("age").value);
+  renderGuide(age);
+  save("babyplate.age", age);
+
+  const stage = STAGES.find((s) => age >= s.from && age <= s.to);
+  renderFoods(stage ? stage.id : 0);
+  $("recipeSection").hidden = !stage;
+  $("toRecipes").hidden = !stage;
+  // server.js marks the page when it can make AI recipes. Opened as a file or hosted online, the box stays hidden.
+  $("aiBox").hidden = !stage || document.body.dataset.ai !== "on";
+  $("milkOnly").hidden = !!stage;
+  if (!stage) return;
+
+  const country = $("country").value;
+  const meal = $("meal").value;
+  const query = $("search").value.trim().toLowerCase();
+
+  const found = RECIPES.filter((r) =>
+    r[1] === stage.id &&
+    (!country || r[0] === country) &&
+    (!meal || r[2] === meal) &&
+    (!query || `${r[3]} ${r[4]}`.toLowerCase().includes(query)) &&
+    (!$("favOnly").checked || favourites.has(`${r[0]}|${r[3]}`)) &&
+    isAllowed(r)
+  );
+  renderWeek(stage.id, country);
+
+  $("count").textContent = found.length
+    ? `${found.length} recipes for ${stage.label}`
+    : "No recipes match. Try removing a filter.";
+  $("recipes").replaceChildren(...found.map(recipeCard));
+}
+
+fillSelect($("country"), "All countries", COUNTRIES);
+fillSelect($("meal"), "All meals", MEALS);
+
+$("avoidAllergens").append(el("span", "Hide recipes with:"));
+ALLERGENS.forEach((a) => {
+  const box = el("input");
+  box.type = "checkbox";
+  box.onchange = () => { box.checked ? excluded.add(a) : excluded.delete(a); render(); };
+  const label = el("label");
+  label.append(box, ` ${a}`);
+  $("avoidAllergens").append(label);
+});
+
+AVOID.forEach(([food, why]) => {
+  const li = el("li");
+  li.append(el("strong", food), `: ${why}`);
+  $("avoid").append(li);
+});
+
+$("shuffle").onclick = () => {
+  const age = Number($("age").value);
+  renderWeek(STAGES.find((s) => age >= s.from && age <= s.to).id, $("country").value, true);
+};
+$("closeDialog").onclick = () => $("recipeDialog").close();
+// A click on the dialog itself, not its contents, is a click on the dark area around it.
+$("recipeDialog").onclick = (event) => { if (event.target === $("recipeDialog")) $("recipeDialog").close(); };
+
+$("aiForm").onsubmit = async (event) => {
+  event.preventDefault();
+  const result = $("aiResult");
+  const age = Number($("age").value);
+  const waiting = el("p", "Cooking up an idea…");
+  const started = Date.now();
+  const timer = setInterval(() => {
+    waiting.textContent = `Cooking up an idea… ${Math.round((Date.now() - started) / 1000)}s (can take up to 45 seconds)`;
+  }, 1000);
+  waiting.setAttribute("aria-live", "off"); // stops screen readers from reading every second aloud
+  result.replaceChildren(waiting);
+  $("aiButton").disabled = true;
+  try {
+    const response = await fetch("/api/recipe", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      signal: AbortSignal.timeout(50_000),
+      body: JSON.stringify({ age, meal: $("aiMeal").value, country: $("country").value, ingredients: $("aiIngredients").value })
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error);
+    result.replaceChildren(
+      el("h3", `${data.name} (for ${age} months)`),
+      el("p", data.allergens.length ? `⚠ Contains: ${data.allergens.join(", ")}` : "", "allergy"),
+      el("h4", "Ingredients"), list("ul", data.ingredients),
+      el("h4", "How to make it"), list("ol", data.steps),
+      el("p", "AI-written, not reviewed by a doctor.", "note")
+    );
+  } catch (error) {
+    const message = error.name === "TimeoutError" ? "This is taking too long. Please try again."
+      : error instanceof TypeError ? "Cannot reach BabyPlate. Check the computer is on and on the same Wi-Fi."
+      : error.message;
+    result.replaceChildren(el("p", message || "Something went wrong.", "allergy"));
+  }
+  clearInterval(timer);
+  $("aiButton").disabled = false;
+};
+// An AI recipe written for one age must not stay on screen for another.
+$("age").addEventListener("input", () => $("aiResult").replaceChildren());
+
+for (let m = 0; m <= 24; m++) {
+  $("age").append(new Option(m === 0 ? "Newborn" : `${m} month${m > 1 ? "s" : ""}`, m));
+}
+const savedAge = Number(load("babyplate.age", 6));
+$("age").value = Number.isInteger(savedAge) && savedAge >= 0 && savedAge <= 24 ? savedAge : 6;
+["age", "country", "meal", "search", "favOnly"].forEach((id) => $(id).addEventListener("input", render));
+render();

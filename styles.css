@@ -1,0 +1,171 @@
+* { box-sizing: border-box; }
+body { margin: 0; font-family: "Nunito", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; color: #3d2c4a; line-height: 1.55; min-height: 100vh;
+  background: linear-gradient(160deg, #ffe4ef 0%, #fff6dd 35%, #e2f7ee 68%, #e6efff 100%) fixed; }
+[hidden] { display: none !important; }
+header { background: linear-gradient(120deg, #ff8fb1, #b79cff 55%, #7fd0ff); text-align: center; padding: 2rem 1rem 2.25rem; border-radius: 0 0 40px 40px; box-shadow: 0 8px 24px #b79cff55; }
+header h1 { display: inline-block; margin: 0; font-size: 2.6rem; background: #fff; color: #b02a68; padding: .1rem 1.4rem; border-radius: 999px; }
+header p { margin: .75rem 0 0; font-weight: 700; font-size: 1.05rem; color: #2a1740; }
+.parade { font-size: 1.8rem; letter-spacing: .6rem; margin-top: .5rem; }
+main { max-width: 1040px; margin: 0 auto; padding: 1.25rem 1rem; }
+h2 { color: #6a35b5; margin-top: .5rem; }
+.card { background: #fffffff0; border: 2px solid #fff; border-top: 8px solid #ff8fb1; border-radius: 24px; padding: 1.1rem 1.4rem; margin-bottom: 1.25rem; box-shadow: 0 6px 18px #6a35b51a; }
+#age { margin-left: .5rem; min-width: 200px; border-color: #ff8fb1; font-weight: 700; }
+.nosalt { background: #fff0c2; border: 2px dashed #e5a100; border-radius: 16px; padding: .6rem .9rem; font-weight: 700; }
+.note { font-size: .85rem; color: #6d5b7a; }
+#foods { display: flex; flex-wrap: wrap; gap: .8rem; margin: 0; }
+/* At most three in a row, and a short last row stretches to fill the space */
+.food { flex: 1 1 max(210px, 33.3% - .8rem); border-radius: 18px; padding: .7rem .9rem; background: #ffe3ee; }
+.food:nth-child(6n+2) { background: #fff0c2; }
+.food:nth-child(6n+3) { background: #d9f5e4; }
+.food:nth-child(6n+4) { background: #dcecff; }
+.food:nth-child(6n+5) { background: #ece2ff; }
+.food:nth-child(6n) { background: #ffe6d3; }
+dt { font-weight: 800; }
+dd { margin: 0; }
+.filters, .allergens { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin-bottom: .85rem; }
+select, input[type=search] { font: inherit; padding: .6rem .9rem; border: 2px solid #d9c6ff; border-radius: 999px; background: #fff; color: inherit; }
+input[type=search] { flex: 1; min-width: 220px; }
+input[type=checkbox] { accent-color: #c2367a; }
+.allergens label, .filters label { background: #fff; border-radius: 999px; padding: .25rem .8rem; box-shadow: 0 2px 6px #6a35b51a; cursor: pointer; }
+:focus-visible { outline: 3px solid #6a35b5; outline-offset: 2px; }
+#aiBox { border-top-color: #b79cff; }
+button#aiButton { font: inherit; font-weight: 800; border: 0; border-radius: 999px; padding: .6rem 1.3rem; background: #b02a68; color: #fff; cursor: pointer; }
+button#aiButton:disabled { opacity: .5; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 1.1rem; align-items: start; margin-bottom: 1.25rem; }
+.recipe { position: relative; margin: 0; transition: transform .15s; }
+.recipe.breakfast { border-top-color: #ffb627; background: #fffaea; }
+.recipe.lunch { border-top-color: #3cc78b; background: #f0fcf6; }
+.recipe.dinner { border-top-color: #8b6cf0; background: #f6f2ff; }
+.recipe h3 { margin: .6rem 0; }
+.tag { display: inline-block; background: #fff; border-radius: 999px; padding: .15rem .7rem; font-size: .8rem; font-weight: 700; }
+.fav { position: absolute; top: .6rem; right: .7rem; border: 0; background: none; font-size: 1.7rem; color: #d6336c; cursor: pointer; }
+.allergy { color: #9a4300; font-size: .85rem; margin: .25rem 0; }
+summary { cursor: pointer; color: #b02a68; font-weight: 800; }
+.notice { background: #e8f5ff; border-top-color: #4db8ff; }
+.warning { background: #fff0f0; border-top-color: #ef5350; }
+footer { text-align: center; font-size: .85rem; padding: 1.25rem; color: #5f4d6c; }
+
+/* Friendly headings, soft header shapes and picture cards */
+h1, h2, h3 { font-family: "Baloo 2", "Nunito", "Segoe UI", sans-serif; line-height: 1.25; }
+header { position: relative; overflow: hidden; padding: 2.5rem 1rem 4.5rem; border-radius: 0 0 50% 50% / 0 0 48px 48px; }
+header::before, header::after { content: ""; position: absolute; border-radius: 50%; background: #ffffff40; }
+header::before { width: 220px; height: 220px; top: -90px; left: -50px; }
+header::after { width: 280px; height: 280px; bottom: -170px; right: -60px; }
+header h1 { font-size: 3rem; box-shadow: 0 8px 0 #ffffff55; }
+.parade { font-size: 2.3rem; }
+main > .card:first-child { position: relative; margin-top: -3.5rem; border-top: 0; box-shadow: 0 14px 34px #6a35b533; }
+#foods .food { position: relative; box-shadow: 0 4px 0 #6a35b514; }
+.food-icon { display: block; font-size: 2rem; }
+.recipe { overflow: hidden; border-top: 0; padding-top: 0; transition: transform .2s, box-shadow .2s; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) { .recipe:hover { transform: translateY(-6px); box-shadow: 0 16px 30px #6a35b533; } }
+.art { margin: 0 -1.4rem .8rem; height: 120px; display: grid; place-items: center; font-size: 4.2rem; }
+.recipe.breakfast .art { background: radial-gradient(circle, #fff 28%, #ffe08a 29%, #ffc75f); }
+.recipe.lunch .art { background: radial-gradient(circle, #fff 28%, #b5efd3 29%, #6fd6a8); }
+.recipe.dinner .art { background: radial-gradient(circle, #fff 28%, #d9ccff 29%, #a78bfa); }
+.fav { top: .7rem; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: #fff; box-shadow: 0 3px 8px #0002; line-height: 1; }
+button#aiButton { background: linear-gradient(120deg, #c2367a, #7b45c9); box-shadow: 0 6px 14px #7b45c955; }
+#aiBox { background: linear-gradient(135deg, #fff, #f3ecff); }
+
+/* Own arrow for drop-downs, kept clear of the rounded edge */
+select { appearance: none; -webkit-appearance: none; padding-right: 2.8rem; cursor: pointer;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23b02a68' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 1.1rem center; }
+
+/* ── Screen sizes ── */
+header > * { position: relative; z-index: 1; } /* keeps the circles behind the title */
+.card, .recipe { overflow-wrap: anywhere; min-width: 0; }
+select, input[type=search], button#aiButton { min-height: 46px; } /* comfortable to tap */
+.allergens label, .filters label { display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; }
+input[type=checkbox] { width: 1.1rem; height: 1.1rem; margin: 0; }
+summary { padding: .55rem 0; }
+.fav { width: 2.75rem; height: 2.75rem; }
+.jump { display: none; }
+#recipeSection { scroll-margin-top: 1rem; }
+
+/* Phones */
+@media (max-width: 640px) {
+  main { padding: 1.25rem .75rem; }
+  .card { padding: 1rem; border-radius: 20px; }
+  header { padding: 1.5rem 1rem 4.2rem; }
+  header h1 { font-size: 2.2rem; }
+  header p { font-size: 1rem; }
+  .parade { font-size: 1.6rem; letter-spacing: .3rem; }
+  h2 { font-size: 1.35rem; }
+  #age { display: block; width: 100%; margin: .4rem 0 0; }
+  #guide ul, .card > ul { padding-left: 1.25rem; }
+  .jump { display: block; text-align: center; text-decoration: none; font-weight: 800; color: #fff; background: #b02a68; border-radius: 999px; padding: .7rem; }
+
+  /* Food groups become short rows with the icon beside the text */
+  .food { flex-basis: 100%; display: grid; grid-template-columns: 2.6rem 1fr; column-gap: .6rem; padding: .6rem .8rem; }
+  .food-icon { grid-row: span 2; align-self: center; }
+
+  .filters { display: grid; grid-template-columns: 1fr 1fr; }
+  .filters > input[type=search], .filters > label, .filters > button, #aiMeal { grid-column: 1 / -1; width: 100%; min-width: 0; }
+  .filters > select { width: 100%; min-width: 0; }
+  .filters > label { justify-content: center; }
+  .allergens > span { width: 100%; }
+
+  /* Recipe cards: picture on the left, text on the right */
+  .grid { grid-template-columns: 1fr; gap: .8rem; }
+  .recipe { padding: .9rem .9rem .5rem 6.3rem; }
+  .art { position: absolute; inset: 0 auto 0 0; width: 5.4rem; height: auto; margin: 0; padding-top: 1.4rem; place-items: start center; font-size: 2.9rem; }
+  .recipe.breakfast .art { background: #ffd984; }
+  .recipe.lunch .art { background: #9fe5c4; }
+  .recipe.dinner .art { background: #c9b8ff; }
+  .tag { max-width: calc(100% - 3rem); }
+  .recipe h3 { padding-right: 2.6rem; }
+}
+
+/* Laptops and bigger: use the width with cards side by side */
+@media (min-width: 1100px) {
+  main { max-width: 1360px; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 1.25rem; padding: 1.25rem 2rem; }
+  main > *, main > .card { grid-column: 1 / -1; margin-bottom: 0; }
+  main > .card:nth-child(1) { grid-column: span 5; }
+  main > .card:nth-child(2) { grid-column: span 7; position: relative; margin-top: -3.5rem; border-top: 0; box-shadow: 0 14px 34px #6a35b533; }
+  main > .avoid, main > .warning { grid-column: span 6; }
+}
+
+/* Numbered cooking steps */
+ol { list-style: none; counter-reset: step; padding: 0; margin: .5rem 0 1rem; }
+ol li { counter-increment: step; position: relative; padding: .1rem 0 .7rem 2.3rem; }
+ol li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 1.65rem; height: 1.65rem; border-radius: 50%; background: #b02a68; color: #fff; font-weight: 800; font-size: .85rem; display: grid; place-items: center; }
+.recipe h4 { margin: .6rem 0 .4rem; }
+.recipe ul { margin: 0; padding-left: 1.2rem; }
+
+/* ── Weekly plan ── */
+.week { border-top-color: #4db8ff; margin-top: 1.25rem; }
+.week-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .6rem; }
+.week-head h2 { margin: 0; }
+#shuffle { font: inherit; font-weight: 800; min-height: 44px; padding: .4rem 1.1rem; border: 2px solid #b02a68; border-radius: 999px; background: #fff; color: #b02a68; cursor: pointer; }
+.week table { width: 100%; border-collapse: separate; border-spacing: .5rem; table-layout: fixed; }
+.week thead th { text-align: left; padding: .3rem .6rem; color: #6a35b5; }
+.week thead th:first-child, .week tbody th { width: 8rem; }
+.week tbody th { text-align: left; padding: .6rem; border-radius: 14px; background: #ece2ff; }
+.week td { padding: 0; height: 1px; } /* lets the buttons fill the row height */
+.today th { background: #6a35b5 !important; color: #fff; }
+.today-tag { display: block; font-size: .75rem; font-weight: 700; }
+.meal { font: inherit; color: inherit; text-align: left; display: flex; align-items: center; gap: .6rem; width: 100%; height: 100%; min-height: 60px; padding: .5rem .7rem; border: 2px solid transparent; border-radius: 14px; cursor: pointer; }
+.breakfast .meal { background: #ffedb8; }
+.lunch .meal { background: #cdf3e0; }
+.dinner .meal { background: #e3d9ff; }
+.meal:hover { border-color: #b02a68; }
+.meal b { display: block; line-height: 1.25; }
+.meal small { color: #5f4d6c; }
+.meal-icon { font-size: 1.6rem; }
+
+dialog { width: min(560px, calc(100vw - 1.5rem)); max-height: 88vh; border: 0; border-radius: 24px; padding: 1.4rem; color: inherit; box-shadow: 0 20px 60px #2a174066; overflow: auto; overscroll-behavior: contain; }
+dialog::backdrop { background: #2a1740a0; }
+dialog .tag { background: #ffe3ee; }
+#closeDialog { position: sticky; top: 0; float: right; width: 2.75rem; height: 2.75rem; border: 0; border-radius: 50%; background: #ffe3ee; color: #b02a68; font-size: 1.1rem; font-weight: 800; cursor: pointer; }
+
+/* On phones each day becomes a block with its three meals below it */
+@media (max-width: 640px) {
+  .week table, .week tbody, .week tr, .week tbody th, .week td { display: block; width: auto; height: auto; }
+  .week thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .week tr { margin-bottom: 1rem; }
+  .week tbody th { padding: .45rem .8rem; margin-bottom: .4rem; }
+  .today-tag { display: inline; margin-left: .5rem; }
+  .week td { margin-bottom: .4rem; }
+}
+/* The column heading already names the meal on wider screens */
+@media (min-width: 641px) { .phone-only { display: none; } }
+.review { background: #fff0f0; border: 2px solid #ef9a9a; border-radius: 16px; padding: .6rem .9rem; }

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Month-by-month baby feeding guide with a weekly meal plan and recipes from nine countries. No added salt or sugar.">
+  <title>BabyPlate – what to feed your baby, month by month</title>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700;800&display=swap">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <h1>🍼 BabyPlate</h1>
+    <p>What to feed your baby, month by month, with recipes from around the world</p>
+    <div class="parade" aria-hidden="true">👩‍🍼👶🥣🍌🥕🧸</div>
+  </header>
+
+  <main>
+    <section class="card">
+      <label for="age"><strong>Baby's age:</strong></label>
+      <select id="age"></select>
+      <p class="review">⚠️ This is a general guide. The recipes have <strong>not been reviewed by a doctor</strong>. Talk to your doctor or nurse before
+      starting solid food, especially if your baby was born early or has eczema, allergies or slow weight gain.</p>
+      <p class="nosalt">🧂 No added salt in any recipe. Do not add salt, sugar or honey for small babies.</p>
+      <div id="guide"></div>
+      <a id="toRecipes" class="jump" href="#recipeSection">🥣 See recipes</a>
+    </section>
+
+    <section class="card">
+      <h2>Recommended foods for this age</h2>
+      <p class="note">Based on general WHO and paediatric feeding guidance. Your own doctor's advice comes first.</p>
+      <dl id="foods"></dl>
+    </section>
+
+    <section id="aiBox" class="card">
+      <h2>✨ Ask AI for a recipe</h2>
+      <p class="note">AI-written recipes are not reviewed by a doctor. Read them carefully before cooking.</p>
+      <form id="aiForm" class="filters">
+        <select id="aiMeal" aria-label="Meal for the AI recipe"><option>Breakfast</option><option>Lunch</option><option>Dinner</option></select>
+        <input type="search" id="aiIngredients" maxlength="300" required placeholder="What do you have? e.g. banana, ragi" aria-label="Ingredients at home">
+        <button id="aiButton">Make recipe</button>
+      </form>
+      <div id="aiResult" aria-live="polite"></div>
+    </section>
+
+    <section id="recipeSection">
+      <div class="filters">
+        <select id="country" aria-label="Country"></select>
+        <select id="meal" aria-label="Meal"></select>
+        <input type="search" id="search" placeholder="Search food, e.g. ragi, banana" aria-label="Search recipes">
+        <label><input type="checkbox" id="favOnly"> ❤ Favourites only</label>
+      </div>
+      <div id="avoidAllergens" class="allergens"></div>
+
+      <section class="card week" aria-labelledby="weekTitle">
+        <div class="week-head">
+          <h2 id="weekTitle">📅 Weekly meal plan</h2>
+          <button id="shuffle" type="button">🔀 New plan</button>
+        </div>
+        <p class="note">Tap a meal to see its recipe. The plan follows the age, country and "Hide recipes with" choices above.
+        Milk feeds continue every day. If a food is new for your baby, try only one new allergy food at a time.</p>
+        <table>
+          <thead><tr><th scope="col">Day</th><th scope="col">🌅 Breakfast</th><th scope="col">☀️ Lunch</th><th scope="col">🌙 Dinner</th></tr></thead>
+          <tbody id="week"></tbody>
+        </table>
+      </section>
+
+      <p id="count"></p>
+      <div id="recipes" class="grid"></div>
+    </section>
+
+    <section id="milkOnly" class="card notice" hidden>
+      <h2>Milk only for now 🤱</h2>
+      <p>Babies under 6 months need only breast milk or formula. No water, juice, honey or food.
+      Recipes appear when you set the age to 6 months or more.</p>
+    </section>
+
+    <section class="card avoid">
+      <h2>Foods to avoid</h2>
+      <ul id="avoid"></ul>
+    </section>
+
+    <section class="card warning">
+      <h2>When to call a doctor</h2>
+      <ul>
+        <li>Fever of 38 °C or more in a baby under 3 months: go at once.</li>
+        <li>Very few wet nappies, refusing feeds, unusual sleepiness, repeated vomiting.</li>
+        <li>Allergy signs after a new food: rash, swelling, vomiting. Swollen face or trouble breathing is an emergency.</li>
+      </ul>
+    </section>
+  </main>
+
+  <dialog id="recipeDialog" aria-labelledby="dialogTitle">
+    <button id="closeDialog" type="button" aria-label="Close recipe">✕</button>
+    <div id="dialogBody"></div>
+  </dialog>
+
+  <footer>
+    General information only, not medical advice. Ask your paediatrician, especially for premature babies,
+    allergies, eczema or slow weight gain. Introduce one new allergen food at a time.
+  </footer>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
