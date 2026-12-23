@@ -33,17 +33,6 @@
       <dl id="foods"></dl>
     </section>
 
-    <section id="aiBox" class="card">
-      <h2>✨ Ask AI for a recipe</h2>
-      <p class="note">AI-written recipes are not reviewed by a doctor. Read them carefully before cooking.</p>
-      <form id="aiForm" class="filters">
-        <select id="aiMeal" aria-label="Meal for the AI recipe"><option>Breakfast</option><option>Lunch</option><option>Dinner</option></select>
-        <input type="search" id="aiIngredients" maxlength="300" required placeholder="What do you have? e.g. banana, ragi" aria-label="Ingredients at home">
-        <button id="aiButton">Make recipe</button>
-      </form>
-      <div id="aiResult" aria-live="polite"></div>
-    </section>
-
     <section id="recipeSection">
       <div class="filters">
         <select id="country" aria-label="Country"></select>
@@ -52,16 +41,22 @@
         <label><input type="checkbox" id="favOnly"> ❤ Favourites only</label>
       </div>
       <div id="avoidAllergens" class="allergens"></div>
+      <form id="aiForm" class="filters make">
+        <select id="aiMeal" aria-label="Meal for your recipe"><option>Breakfast</option><option>Lunch</option><option>Dinner</option></select>
+        <input type="search" id="aiIngredients" maxlength="300" required placeholder="Your ingredients, e.g. banana, ragi, egg" aria-label="Ingredients you have">
+        <button id="aiButton">🍳 Make my recipe</button>
+      </form>
+      <div id="aiResult" class="card" aria-live="polite" hidden></div>
 
       <section class="card week" aria-labelledby="weekTitle">
         <div class="week-head">
           <h2 id="weekTitle">📅 Weekly meal plan</h2>
-          <button id="shuffle" type="button">🔀 New plan</button>
+          <button id="shuffle" type="button">🔀 New full week</button>
         </div>
         <p class="note">Tap a meal to see its recipe. The plan follows the age, country and "Hide recipes with" choices above.
         Milk feeds continue every day. If a food is new for your baby, try only one new allergy food at a time.</p>
         <table>
-          <thead><tr><th scope="col">Day</th><th scope="col">🌅 Breakfast</th><th scope="col">☀️ Lunch</th><th scope="col">🌙 Dinner</th></tr></thead>
+          <thead><tr><th scope="col">Day</th><th scope="col"><span>🌅 Breakfast</span> <button type="button" class="new-meal" data-meal="Breakfast" aria-label="New breakfast plan"><span class="wide-only">🔀 </span>New plan</button></th><th scope="col"><span>☀️ Lunch</span> <button type="button" class="new-meal" data-meal="Lunch" aria-label="New lunch plan"><span class="wide-only">🔀 </span>New plan</button></th><th scope="col"><span>🌙 Dinner</span> <button type="button" class="new-meal" data-meal="Dinner" aria-label="New dinner plan"><span class="wide-only">🔀 </span>New plan</button></th></tr></thead>
           <tbody id="week"></tbody>
         </table>
       </section>

@@ -100,11 +100,20 @@ function planMeal(pool, saved) {
   return week;
 }
 
-function renderWeek(stageId, country, fresh = false) {
+// Makes several new weeks and keeps the one where the most days change.
+function newMealWeek(pool, old) {
+  const same = (week) => week.filter((r, d) => r && recipeKey(r) === old[d]).length;
+  return Array.from({ length: 40 }, () => planMeal(pool, [])).sort((a, b) => same(a) - same(b))[0];
+}
+
+// `fresh` lists the meals to plan again. The others stay as they are.
+function renderWeek(stageId, country, fresh = []) {
   const id = `${stageId}|${country}`;
-  const saved = fresh ? {} : savedPlans[id] ?? {};
-  const plan = MEALS.map((meal) => planMeal(
-    RECIPES.filter((r) => r[1] === stageId && r[2] === meal && (!country || r[0] === country) && isAllowed(r)), saved[meal] ?? []));
+  const saved = savedPlans[id] ?? {};
+  const plan = MEALS.map((meal) => {
+    const pool = RECIPES.filter((r) => r[1] === stageId && r[2] === meal && (!country || r[0] === country) && isAllowed(r));
+    return fresh.includes(meal) ? newMealWeek(pool, saved[meal] ?? []) : planMeal(pool, saved[meal] ?? []);
+  });
   savedPlans[id] = Object.fromEntries(MEALS.map((meal, m) => [meal, plan[m].map((r) => r && recipeKey(r))]));
   save("babyplate.plans", savedPlans);
 
@@ -165,8 +174,6 @@ function render() {
   renderFoods(stage ? stage.id : 0);
   $("recipeSection").hidden = !stage;
   $("toRecipes").hidden = !stage;
-  // server.js marks the page when it can make AI recipes. Opened as a file or hosted online, the box stays hidden.
-  $("aiBox").hidden = !stage || document.body.dataset.ai !== "on";
   $("milkOnly").hidden = !!stage;
   if (!stage) return;
 
@@ -197,7 +204,7 @@ $("avoidAllergens").append(el("span", "Hide recipes with:"));
 ALLERGENS.forEach((a) => {
   const box = el("input");
   box.type = "checkbox";
-  box.onchange = () => { box.checked ? excluded.add(a) : excluded.delete(a); render(); };
+  box.onchange = () => { box.checked ? excluded.add(a) : excluded.delete(a); clearResult(); render(); };
   const label = el("label");
   label.append(box, ` ${a}`);
   $("avoidAllergens").append(label);
@@ -209,53 +216,136 @@ AVOID.forEach(([food, why]) => {
   $("avoid").append(li);
 });
 
-$("shuffle").onclick = () => {
+function replan(meals) {
   const age = Number($("age").value);
-  renderWeek(STAGES.find((s) => age >= s.from && age <= s.to).id, $("country").value, true);
-};
+  renderWeek(STAGES.find((s) => age >= s.from && age <= s.to).id, $("country").value, meals);
+}
+$("shuffle").onclick = () => replan(MEALS);
+document.querySelectorAll(".new-meal").forEach((b) => { b.onclick = () => replan([b.dataset.meal]); });
 $("closeDialog").onclick = () => $("recipeDialog").close();
 // A click on the dialog itself, not its contents, is a click on the dark area around it.
 $("recipeDialog").onclick = (event) => { if (event.target === $("recipeDialog")) $("recipeDialog").close(); };
 
+// ── Recipe from the ingredients a parent has ──
+const SAME_FOOD = [["ragi", "kurakkan", "finger millet"], ["curd", "yogurt", "yoghurt"], ["zucchini", "courgette"], ["dal", "dhal", "lentil", "parippu", "masoor", "moong", "toor"],
+  ["papaya", "pawpaw"], ["sweetcorn", "corn"], ["eggplant", "brinjal", "aubergine"], ["lauki", "bottle gourd"], ["suji", "sooji", "rava", "semolina"], ["pumpkin", "squash", "kabocha"], ["oat", "oatmeal"], ["yam", "yam tuber"]];
+const singular = (w) => w.replace(/(tomato|potato|mango)es$/, "$1").replace(/ies$/, "y").replace(/([^s])s$/, "$1");
+const wordTest = (words) => new RegExp(`\\b(${words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/y$/, "(y|ie)")).join("|")})(s|es)?\\b`, "i");
+
+function parseFoods(text) {
+  const names = [...new Set(text.toLowerCase().split(/,|;|\n|&|\band\b/).map((w) => singular(w.trim())).filter((w) => w.length > 1))];
+  return names.map((name) => ({ name, test: wordTest(SAME_FOOD.find((g) => g.includes(name)) ?? [name]) }));
+}
+// "potato" should not find sweet potato, and "milk" should not find coconut milk.
+const hasFood = (food, text) => food.test.test(
+  food.name === "potato" ? text.replace(/sweet potato/gi, "") : food.name === "milk" ? text.replace(/(coconut|breast) milk/gi, "") : text);
+
+function matchRecipes(foods, meal, stageId) {
+  const country = $("country").value;
+  return RECIPES.filter((r) => r[1] === stageId && r[2] === meal && isAllowed(r) && (!country || r[0] === country)).map((recipe) => {
+    const items = recipe[4].split(";").filter((i) => !/\bwater$|^water|^pinch|\boil$/i.test(i));
+    const used = foods.filter((f) => items.some((i) => hasFood(f, i)));
+    const missing = items.filter((i) => !foods.some((f) => hasFood(f, i)));
+    return { recipe, used, missing };
+  }).filter((m) => m.used.length).sort((x, y) => y.used.length - x.used.length || x.missing.length - y.missing.length).slice(0, 3);
+}
+
+const unsafeNote = (text) => /\b(honey|salt|sugar|jaggery)\b/i.test(text)
+  ? [el("p", "⚠ Leave out honey, salt, sugar and jaggery. Honey is dangerous for babies under 12 months.", "allergy")] : [];
+
+function showMatches(foods, meal, stageId) {
+  const [best, ...others] = matchRecipes(foods, meal, stageId);
+  if (!best) return [el("p", `No ${meal.toLowerCase()} here uses those foods. Try simpler words such as "rice" or "carrot", another meal, or fewer filters.`)];
+  const [country, , , name, ingredients, steps, allergens] = best.recipe;
+  const parts = [
+    el("span", `${MEAL_ICONS[meal]} ${country} · ${meal}`, "tag"), el("h2", `${foodIcon(name, ingredients)} ${name}`),
+    el("p", `✅ Uses your: ${best.used.map((f) => f.name).join(", ")}`),
+    ...(best.missing.length ? [el("p", `🛒 You also need: ${best.missing.join(", ")}`)] : []),
+    ...allergyNote(allergens), ...recipeBody(ingredients, steps)
+  ];
+  if (others.length) {
+    const row = el("div", "", "others");
+    row.append(...others.map(({ recipe }) => {
+      const button = el("button", `${foodIcon(recipe[3], recipe[4])} ${recipe[3]}`);
+      button.type = "button";
+      button.onclick = () => openRecipe(recipe);
+      return button;
+    }));
+    parts.push(el("h4", "Other ideas with your foods"), row);
+  }
+  return parts;
+}
+
+async function askAI(request) {
+  const response = await fetch("/api/recipe", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    signal: AbortSignal.timeout(50_000),
+    body: JSON.stringify(request)
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error);
+  return data;
+}
+
+let latestRequest = 0;
+function clearResult() {
+  latestRequest++; // an answer still on its way was made for the old choices, so it is ignored
+  $("aiResult").hidden = true;
+  $("aiResult").replaceChildren();
+  $("aiButton").disabled = false;
+}
+
 $("aiForm").onsubmit = async (event) => {
   event.preventDefault();
+  clearResult();
+  const request = latestRequest;
   const result = $("aiResult");
   const age = Number($("age").value);
+  const stageId = STAGES.find((s) => age >= s.from && age <= s.to).id;
+  const meal = $("aiMeal").value;
+  const text = $("aiIngredients").value;
+  const matches = () => showMatches(parseFoods(text), meal, stageId);
+  const show = (...parts) => {
+    result.replaceChildren(...unsafeNote(text), ...parts);
+    result.hidden = false;
+    result.scrollIntoView({ block: "nearest" });
+  };
+
+  // server.js marks the page when it can make AI recipes. Hosted online, the built-in recipes are used.
+  if (document.body.dataset.ai !== "on") return show(...matches());
+
   const waiting = el("p", "Cooking up an idea…");
+  waiting.setAttribute("aria-live", "off"); // stops screen readers from reading every second aloud
   const started = Date.now();
   const timer = setInterval(() => {
     waiting.textContent = `Cooking up an idea… ${Math.round((Date.now() - started) / 1000)}s (can take up to 45 seconds)`;
   }, 1000);
-  waiting.setAttribute("aria-live", "off"); // stops screen readers from reading every second aloud
-  result.replaceChildren(waiting);
+  show(waiting);
   $("aiButton").disabled = true;
   try {
-    const response = await fetch("/api/recipe", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      signal: AbortSignal.timeout(50_000),
-      body: JSON.stringify({ age, meal: $("aiMeal").value, country: $("country").value, ingredients: $("aiIngredients").value })
-    });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error);
-    result.replaceChildren(
-      el("h3", `${data.name} (for ${age} months)`),
-      el("p", data.allergens.length ? `⚠ Contains: ${data.allergens.join(", ")}` : "", "allergy"),
+    const data = await askAI({ age, meal, country: $("country").value, ingredients: text, avoid: [...excluded] });
+    if (request !== latestRequest) return;
+    show(
+      el("span", `✨ AI recipe · ${meal} · ${age} months`, "tag"), el("h2", data.name),
+      ...allergyNote(data.allergens.join(",")),
       el("h4", "Ingredients"), list("ul", data.ingredients),
       el("h4", "How to make it"), list("ol", data.steps),
       el("p", "AI-written, not reviewed by a doctor.", "note")
     );
   } catch (error) {
-    const message = error.name === "TimeoutError" ? "This is taking too long. Please try again."
-      : error instanceof TypeError ? "Cannot reach BabyPlate. Check the computer is on and on the same Wi-Fi."
+    if (request !== latestRequest) return;
+    const reason = error.name === "TimeoutError" ? "The AI is taking too long."
+      : error instanceof TypeError ? "Cannot reach the AI."
       : error.message;
-    result.replaceChildren(el("p", message || "Something went wrong.", "allergy"));
+    show(el("p", `${reason} Here is the best match from the built-in recipes.`, "note"), ...matches());
+  } finally {
+    clearInterval(timer);
+    if (request === latestRequest) $("aiButton").disabled = false;
   }
-  clearInterval(timer);
-  $("aiButton").disabled = false;
 };
-// An AI recipe written for one age must not stay on screen for another.
-$("age").addEventListener("input", () => $("aiResult").replaceChildren());
+// A recipe made for one age must not stay on screen for another.
+$("age").addEventListener("input", clearResult);
 
 for (let m = 0; m <= 24; m++) {
   $("age").append(new Option(m === 0 ? "Newborn" : `${m} month${m > 1 ? "s" : ""}`, m));

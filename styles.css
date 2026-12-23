@@ -28,7 +28,6 @@ input[type=search] { flex: 1; min-width: 220px; }
 input[type=checkbox] { accent-color: #c2367a; }
 .allergens label, .filters label { background: #fff; border-radius: 999px; padding: .25rem .8rem; box-shadow: 0 2px 6px #6a35b51a; cursor: pointer; }
 :focus-visible { outline: 3px solid #6a35b5; outline-offset: 2px; }
-#aiBox { border-top-color: #b79cff; }
 button#aiButton { font: inherit; font-weight: 800; border: 0; border-radius: 999px; padding: .6rem 1.3rem; background: #b02a68; color: #fff; cursor: pointer; }
 button#aiButton:disabled { opacity: .5; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 1.1rem; align-items: start; margin-bottom: 1.25rem; }
@@ -64,7 +63,6 @@ main > .card:first-child { position: relative; margin-top: -3.5rem; border-top: 
 .recipe.dinner .art { background: radial-gradient(circle, #fff 28%, #d9ccff 29%, #a78bfa); }
 .fav { top: .7rem; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: #fff; box-shadow: 0 3px 8px #0002; line-height: 1; }
 button#aiButton { background: linear-gradient(120deg, #c2367a, #7b45c9); box-shadow: 0 6px 14px #7b45c955; }
-#aiBox { background: linear-gradient(135deg, #fff, #f3ecff); }
 
 /* Own arrow for drop-downs, kept clear of the rounded edge */
 select { appearance: none; -webkit-appearance: none; padding-right: 2.8rem; cursor: pointer;
@@ -169,3 +167,26 @@ dialog .tag { background: #ffe3ee; }
 /* The column heading already names the meal on wider screens */
 @media (min-width: 641px) { .phone-only { display: none; } }
 .review { background: #fff0f0; border: 2px solid #ef9a9a; border-radius: 16px; padding: .6rem .9rem; }
+
+/* Recipe from your ingredients */
+.make { background: linear-gradient(135deg, #fff, #f3ecff); border: 2px solid #d9c6ff; border-radius: 24px; padding: .8rem; }
+#aiResult { border-top-color: #b79cff; }
+#aiResult h2 { margin: .5rem 0; }
+.others { display: flex; flex-wrap: wrap; gap: .6rem; }
+.others button { font: inherit; font-weight: 700; color: inherit; min-height: 44px; padding: .4rem 1rem; border: 2px solid #d9c6ff; border-radius: 999px; background: #fff; cursor: pointer; }
+
+/* A new plan for one meal only */
+.week thead th { vertical-align: middle; }
+.new-meal { font: inherit; font-size: .85rem; font-weight: 800; min-height: 40px; padding: .25rem .8rem; margin-left: .3rem; border: 0; border-radius: 999px; color: #3d2c4a; cursor: pointer; white-space: nowrap; }
+.new-meal[data-meal=Breakfast] { background: #ffd984; }
+.new-meal[data-meal=Lunch] { background: #9fe5c4; }
+.new-meal[data-meal=Dinner] { background: #c9b8ff; }
+.new-meal:hover, .others button:hover { outline: 2px solid #b02a68; }
+@media (max-width: 640px) {
+  .week thead { display: block; position: static; width: auto; height: auto; clip-path: none; }
+  .week thead tr { display: flex; gap: .4rem; }
+  .week thead th { flex: 1; min-width: 0; padding: 0; text-align: center; font-size: .85rem; }
+  .week thead th:first-child { display: none; }
+  .new-meal { width: 100%; min-height: 44px; margin: .3rem 0 0; padding: .25rem; }
+}
+@media (max-width: 640px) { .wide-only { display: none; } }
