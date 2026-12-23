@@ -2,7 +2,7 @@ const $ = (id) => document.getElementById(id);
 const ALLERGENS = ["Milk", "Egg", "Wheat", "Fish", "Peanut", "Soy", "Sesame"];
 const MEAL_ICONS = { Breakfast: "🌅", Lunch: "☀️", Dinner: "🌙" };
 // The picture follows the main food in the recipe name, then in its ingredients.
-const FOOD_ICONS = [[/fish|salmon/i, "🐟"], [/chicken|turkey/i, "🍗"], [/beef|pork|meatball|cottage pie/i, "🍖"], [/egg|frittata|omelet|custard|huevos/i, "🥚"],
+const FOOD_ICONS = [[/eggplant|garden egg/i, "🍆"], [/fish|salmon/i, "🐟"], [/chicken|turkey/i, "🍗"], [/beef|pork|meatball|cottage pie/i, "🍖"], [/\beggs?\b|eggy|frittata|omelet|huevos/i, "🥚"],
   [/pancake|hotcake|toast|bread|roti|paratha|dosa|quesadilla|taco|tortilla|sandwich/i, "🥞"], [/noodle|udon|pasta|pastina|gnocchi|mac |fideo/i, "🍝"],
   [/soup|stew|broth|minestrone|sopa|chili/i, "🍲"], [/banana|plantain/i, "🍌"], [/apple/i, "🍎"], [/pear/i, "🍐"], [/mango|papaya|pawpaw/i, "🥭"], [/peach/i, "🍑"],
   [/avocado/i, "🥑"], [/carrot/i, "🥕"], [/pumpkin|squash|kabocha/i, "🍲"], [/sweet potato|yam/i, "🍠"], [/potato/i, "🥔"], [/corn|maize|polenta/i, "🌽"],
@@ -10,8 +10,6 @@ const FOOD_ICONS = [[/fish|salmon/i, "🐟"], [/chicken|turkey/i, "🍗"], [/bee
 const foodIcon = (name, ingredients) =>
   (FOOD_ICONS.find(([re]) => re.test(name)) ?? FOOD_ICONS.find(([re]) => re.test(ingredients)))?.[1] ?? "🥣";
 const GROUP_ICONS = { Milk: "🍼", "Milk & dairy": "🥛", Dairy: "🧀", Supplements: "💊", Grains: "🌾", "Protein & iron": "🥚", Vegetables: "🥕", Fruits: "🍓", "Healthy fats": "🥑" };
-const excluded = new Set();
-
 // Saved choices are optional: storage can be blocked or hold bad data.
 function load(key, fallback) {
   try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
@@ -20,7 +18,8 @@ function save(key, value) {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
 }
 
-const favourites = new Set(load("babyplate.favs", []));
+const favourites = new Set([].concat(load("babyplate.favs", [])));
+const excluded = new Set([].concat(load("babyplate.hide", [])).filter((a) => ALLERGENS.includes(a)));
 
 function el(tag, text, className) {
   const node = document.createElement(tag);
@@ -112,8 +111,9 @@ function renderWeek(stageId, country, fresh = []) {
   const id = `${stageId}|${country}`;
   const saved = savedPlans[id] ?? {};
   const plan = MEALS.map((meal) => {
+    const old = Array.isArray(saved[meal]) ? saved[meal] : [];
     const pool = RECIPES.filter((r) => r[1] === stageId && r[2] === meal && (!country || r[0] === country) && isAllowed(r));
-    return fresh.includes(meal) ? newMealWeek(pool, saved[meal] ?? []) : planMeal(pool, saved[meal] ?? []);
+    return fresh.includes(meal) ? newMealWeek(pool, old) : planMeal(pool, old);
   });
   savedPlans[id] = Object.fromEntries(MEALS.map((meal, m) => [meal, plan[m].map((r) => r && recipeKey(r))]));
   save("babyplate.plans", savedPlans);
@@ -147,12 +147,18 @@ function recipeCard([country, , meal, name, ingredients, steps, allergens]) {
   const card = el("article", "", `card recipe ${meal.toLowerCase()}`);
   const key = `${country}|${name}`;
 
-  const fav = el("button", favourites.has(key) ? "❤" : "♡", "fav");
+  const fav = el("button", "", "fav");
+  const showFav = () => {
+    fav.textContent = favourites.has(key) ? "❤" : "♡";
+    fav.setAttribute("aria-pressed", favourites.has(key));
+  };
   fav.setAttribute("aria-label", `Favourite ${name}`);
+  showFav();
   fav.onclick = () => {
     favourites.has(key) ? favourites.delete(key) : favourites.add(key);
     save("babyplate.favs", [...favourites]);
-    render();
+    // Only this heart changes, so a recipe being read stays open.
+    $("favOnly").checked ? render() : showFav();
   };
 
   const details = el("details");
@@ -180,18 +186,20 @@ function render() {
 
   const country = $("country").value;
   const query = $("search").value.trim().toLowerCase();
+  const foods = parseFoods(query); // so "eggs" and "yoghurt" also find "egg" and "yogurt"
+  const matches = (text) => text.toLowerCase().includes(query) || (foods.length > 0 && foods.every((f) => hasFood(f, text)));
 
   const found = RECIPES.filter((r) =>
     r[1] === stage.id &&
     (!country || r[0] === country) &&
-    (!query || `${r[3]} ${r[4]}`.toLowerCase().includes(query)) &&
+    (!query || matches(`${r[3]} ${r[4]}`)) &&
     (!$("favOnly").checked || favourites.has(`${r[0]}|${r[3]}`)) &&
     isAllowed(r)
   );
   renderWeek(stage.id, country);
 
   $("count").textContent = found.length
-    ? `${found.length} recipes for ${stage.label}`
+    ? `${found.length} recipe${found.length > 1 ? "s" : ""} for ${stage.label}`
     : "No recipes match. Try removing a filter.";
   $("recipes").replaceChildren(...found.map(recipeCard));
 }
@@ -202,7 +210,14 @@ $("avoidAllergens").append(el("span", "Hide recipes with:"));
 ALLERGENS.forEach((a) => {
   const box = el("input");
   box.type = "checkbox";
-  box.onchange = () => { box.checked ? excluded.add(a) : excluded.delete(a); clearResult(); render(); };
+  box.autocomplete = "off"; // the saved choice below decides, not the browser's memory
+  box.checked = excluded.has(a);
+  box.onchange = () => {
+    box.checked ? excluded.add(a) : excluded.delete(a);
+    save("babyplate.hide", [...excluded]);
+    clearResult();
+    render();
+  };
   const label = el("label");
   label.append(box, ` ${a}`);
   $("avoidAllergens").append(label);
@@ -227,16 +242,34 @@ $("recipeDialog").onclick = (event) => { if (event.target === $("recipeDialog"))
 // ── Recipe from the ingredients a parent has ──
 const SAME_FOOD = [["ragi", "kurakkan", "finger millet"], ["curd", "yogurt", "yoghurt"], ["zucchini", "courgette"], ["dal", "dhal", "lentil", "parippu", "masoor", "moong", "toor"],
   ["papaya", "pawpaw"], ["sweetcorn", "corn"], ["eggplant", "brinjal", "aubergine"], ["lauki", "bottle gourd"], ["suji", "sooji", "rava", "semolina"], ["pumpkin", "squash", "kabocha"], ["oat", "oatmeal"], ["yam", "yam tuber"]];
-const singular = (w) => w.replace(/(tomato|potato|mango)es$/, "$1").replace(/ies$/, "y").replace(/([^s])s$/, "$1");
+const singular = (w) => w.replace(/(o|ch|sh|x|ss)es$/, "$1").replace(/ies$/, "y").replace(/([^s])s$/, "$1");
 const wordTest = (words) => new RegExp(`\\b(${words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/y$/, "(y|ie)")).join("|")})(s|es)?\\b`, "i");
 
+// Different foods that share a word, e.g. "potato" should not find sweet potato.
+const NOT_SAME = { potato: /sweet potato/gi, milk: /(coconut|breast) milk/gi, egg: /garden egg|eggplant/gi, butter: /peanut butter|butter bean/gi };
+const hasFood = (food, text) => food.test.test(NOT_SAME[food.name] ? text.replace(NOT_SAME[food.name], "") : text);
+const toFood = (name) => ({ name, test: wordTest(SAME_FOOD.find((g) => g.includes(name)) ?? [name]) });
+
+const ALL_INGREDIENTS = RECIPES.map((r) => r[4]).join(";");
+const isKnown = (name) => hasFood(toFood(name), ALL_INGREDIENTS);
+// Words that describe a food but do not name one
+const FILLER = /^(\d.*|[½¼¾⅓]+|g|kg|ml|cups?|tbsp|tsp|of|a|an|the|some|with|or|my|few|little|half|ripe|fresh|soft|small|large|big|cooked|boiled|raw|chopped|minced|grated|boneless|plain|whole|pieces?|slices?|handful)$/;
+
+// Understands "2 eggs, ripe bananas" and also "banana ragi egg" with no commas.
 function parseFoods(text) {
-  const names = [...new Set(text.toLowerCase().split(/,|;|\n|&|\band\b/).map((w) => singular(w.trim())).filter((w) => w.length > 1))];
-  return names.map((name) => ({ name, test: wordTest(SAME_FOOD.find((g) => g.includes(name)) ?? [name]) }));
+  const names = text.toLowerCase().split(/,|;|\n|&|\band\b/).flatMap((part) => {
+    const words = part.split(/\s+/).filter((w) => w && !FILLER.test(w)).map(singular);
+    const found = [];
+    for (let i = 0; i < words.length;) {
+      // The longest known name first, so "sweet potato" is not read as "potato"
+      const size = [3, 2, 1].find((n) => i + n <= words.length && isKnown(words.slice(i, i + n).join(" ")));
+      if (size) found.push(words.slice(i, i + size).join(" "));
+      i += size ?? 1;
+    }
+    return found.length ? found : [words.join(" ")];
+  });
+  return [...new Set(names)].filter((n) => n.length > 1).map(toFood);
 }
-// "potato" should not find sweet potato, and "milk" should not find coconut milk.
-const hasFood = (food, text) => food.test.test(
-  food.name === "potato" ? text.replace(/sweet potato/gi, "") : food.name === "milk" ? text.replace(/(coconut|breast) milk/gi, "") : text);
 
 function matchRecipes(foods, meal, stageId) {
   const country = $("country").value;
