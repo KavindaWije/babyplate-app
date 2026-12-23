@@ -179,13 +179,11 @@ function render() {
   if (!stage) return;
 
   const country = $("country").value;
-  const meal = $("meal").value;
   const query = $("search").value.trim().toLowerCase();
 
   const found = RECIPES.filter((r) =>
     r[1] === stage.id &&
     (!country || r[0] === country) &&
-    (!meal || r[2] === meal) &&
     (!query || `${r[3]} ${r[4]}`.toLowerCase().includes(query)) &&
     (!$("favOnly").checked || favourites.has(`${r[0]}|${r[3]}`)) &&
     isAllowed(r)
@@ -199,7 +197,6 @@ function render() {
 }
 
 fillSelect($("country"), "All countries", COUNTRIES);
-fillSelect($("meal"), "All meals", MEALS);
 
 $("avoidAllergens").append(el("span", "Hide recipes with:"));
 ALLERGENS.forEach((a) => {
@@ -353,5 +350,5 @@ for (let m = 0; m <= 24; m++) {
 }
 const savedAge = Number(load("babyplate.age", 6));
 $("age").value = Number.isInteger(savedAge) && savedAge >= 0 && savedAge <= 24 ? savedAge : 6;
-["age", "country", "meal", "search", "favOnly"].forEach((id) => $(id).addEventListener("input", render));
+["age", "country", "search", "favOnly"].forEach((id) => $(id).addEventListener("input", render));
 render();

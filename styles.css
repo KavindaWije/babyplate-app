@@ -96,9 +96,8 @@ summary { padding: .55rem 0; }
   .food { flex-basis: 100%; display: grid; grid-template-columns: 2.6rem 1fr; column-gap: .6rem; padding: .6rem .8rem; }
   .food-icon { grid-row: span 2; align-self: center; }
 
-  .filters { display: grid; grid-template-columns: 1fr 1fr; }
-  .filters > input[type=search], .filters > label, .filters > button, #aiMeal { grid-column: 1 / -1; width: 100%; min-width: 0; }
-  .filters > select { width: 100%; min-width: 0; }
+  .filters { display: grid; }
+  .filters > * { width: 100%; min-width: 0; }
   .filters > label { justify-content: center; }
   .allergens > span { width: 100%; }
 
