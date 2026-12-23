@@ -103,7 +103,8 @@ function planMeal(pool, saved) {
 // Makes several new weeks and keeps the one where the most days change.
 function newMealWeek(pool, old) {
   const same = (week) => week.filter((r, d) => r && recipeKey(r) === old[d]).length;
-  return Array.from({ length: 40 }, () => planMeal(pool, [])).sort((a, b) => same(a) - same(b))[0];
+  const seen = (week) => week.filter((r) => r && old.includes(recipeKey(r))).length;
+  return Array.from({ length: 40 }, () => planMeal(pool, [])).sort((a, b) => same(a) - same(b) || seen(a) - seen(b))[0];
 }
 
 // `fresh` lists the meals to plan again. The others stay as they are.
